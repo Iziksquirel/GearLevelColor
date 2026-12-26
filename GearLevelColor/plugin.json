@@ -1,0 +1,11 @@
+{
+  "InternalName": "GearLevelColor",
+  "Name": "Gear Level Color",
+  "Author": "Izik",
+  "Version": "1.0.0",
+  "Description": "Gear more than 5 levels above your own level has a red name in your items, shops, storage and the item details. Only on your own screen; nothing is sent.",
+  "Assembly": "GearLevelColor.dll",
+  "Tags": ["items", "ui"],
+  "ApiLevel": 18,
+  "Changelog": "1.0.0: first version."
+}

@@ -1,0 +1,141 @@
+using ChaosGate;
+
+namespace GearLevelColor;
+
+// Turns the name of a piece of gear red when its level is more than 5 above the player's.
+//
+// The game keeps a text colour (R, G, B) next to every item name it is about to draw. At five places, right after that
+// colour is set, one instruction is replaced by a jump to a small block of code that lowers green and blue when
+//     item level - player level >= 6
+// and then does what the replaced instruction did. Nothing else is read or changed: no item, no stat, nothing sent.
+// Player level: 16-bit at state+0x1CC, valid when byte state+0x190 is 1 (the game's own gear stat code reads the same).
+public sealed class Plugin : IChaosPlugin
+{
+    private sealed record Site(string Name, string Id, string Signature, int Offset, int Length, int Entry, int ExitField, bool Call = false);
+
+    private static readonly Site[] Sites =
+    {
+        new("item list", "gearlevel.list", "44 88 AD F4 01 00 00 44 88 AD F5 01 00 00 44 88 AD F6 01 00 00 40 88 BD F7 01 00 00 48 8B 95 80 03 00 00 0F B6 82 99 00 00 00 41 80 FD 80 0F 85", 35, 7, 1344, 1408),
+        new("shop and storage", "gearlevel.shop", "44 88 B5 CC 02 00 00 44 88 B5 CD 02 00 00 44 88 B5 CE 02 00 00 8B 85 78 03 00 00 88 85 CF 02 00 00 49 8B 55 08 4D 8B 45 10 48 8D 8D 60 02 00 00 E8 ?? ?? ?? ??", 41, 7, 1424, 1486),
+        new("offered items", "gearlevel.offer", "4C 89 7D E8 F3 45 0F 59 E8 41 0F 28 C5 F3 41 0F 58 C1 F3 0F 11 85 C0 00 00 00 48 8B 85 58 02 00 00 0F B6 80 B0 1A 00 00 88 85 CF 00 00 00", 40, 6, 1504, 1569),
+        new("item details", "gearlevel.detail", "0F 57 DB F3 0F 2A DE 0F 10 45 58 0F 11 44 24 28 C7 44 24 38 80 80 80 00 C7 44 24 20 00 00 B4 42 48 8B 8D 48 04 00 00 4C 89 EA 45 89 E0 E8 ?? ?? ?? ??", 45, 5, 1584, 1624, Call: true),
+        new("equipped item in details", "gearlevel.worn", "0F 57 DB F3 0F 2A DE 0F 10 85 28 01 00 00 0F 11 44 24 28 C7 44 24 38 80 80 80 00 C7 44 24 20 00 00 1C 43 48 8B 8D 48 04 00 00 4C 89 EA 45 89 E0 E8 ?? ?? ?? ??", 35, 7, 1632, 1678),
+    };
+
+    // The game's own read of the player level. If this is gone, the layout has changed and nothing is patched.
+    private const string LevelRead = "0F BF 81 CC 01 00 00 F6 81 90 01 00 00 01 41 BC 01 00 00 00 44 0F 45 E0 0F 57 F6 BF";
+
+    private PluginContext _ctx = null!;
+    private readonly List<CodePatch> _patches = new();
+    private bool _done;
+    private double _next;
+    private int _tries;
+    private string _status = "Starting...";
+
+    public bool HasSettings => true;
+
+    public void Initialize(PluginContext context)
+    {
+        _ctx = context;
+        _ctx.Update += OnUpdate;
+    }
+
+    public void Dispose()
+    {
+        _ctx.Update -= OnUpdate;
+        Release();
+    }
+
+    private void Release()
+    {
+        foreach (var p in _patches) p.Dispose();
+        _patches.Clear();
+    }
+
+    private void OnUpdate()
+    {
+        if (_done || _ctx.Game.Time < _next) return;
+        _next = _ctx.Game.Time + 5;
+        if (!_ctx.Memory.Available) { _status = "Waiting for the game..."; return; }
+        _done = Apply() || ++_tries >= 3;
+        _ctx.Log.Info(_status);
+        if (_done && _patches.Count == 0) _ctx.Notify("Gear Level Color", _status, NotifyKind.Error);
+    }
+
+    private bool Apply()
+    {
+        var mem = _ctx.Memory;
+        if (mem.Resolve("gearlevel.level", LevelRead) == 0)
+        {
+            _status = "This game version is different, so the addon did nothing. It needs an update.";
+            return false;
+        }
+
+        // Every place must be found and look as expected before anything is changed.
+        var at = new nint[Sites.Length];
+        var old = new byte[Sites.Length][];
+        for (var i = 0; i < Sites.Length; i++)
+        {
+            var s = Sites[i];
+            var match = mem.Resolve(s.Id, s.Signature);
+            old[i] = new byte[s.Length];
+            if (match == 0 || mem.ReadBytes(match + s.Offset, old[i]) != s.Length || (s.Call && old[i][0] != 0xE8))
+            {
+                _status = $"This game version is different ({s.Name} not found), so the addon did nothing. It needs an update.";
+                return false;
+            }
+            at[i] = match + s.Offset;
+        }
+
+        var cave = mem.WriteCodeCave("red-names", Data.TableSize + Data.Code.Length / 2, address => Build(address, at, old));
+        if (cave == 0) { _status = "No room for the colour code. The game is unchanged."; return false; }
+
+        for (var i = 0; i < Sites.Length; i++)
+        {
+            var s = Sites[i];
+            var jump = new byte[s.Length];
+            Array.Fill(jump, (byte)0x90);
+            if (s.Length == 7) jump[5] = 0x66;                     // one two-byte nop
+            jump[0] = (byte)(s.Call ? 0xE8 : 0xE9);
+            PutRel32(jump, 1, at[i] + 1, cave + s.Entry);
+            var patch = mem.PatchCode(at[i], old[i], jump);
+            if (patch == null)
+            {
+                Release();
+                _status = $"Could not change the {s.Name}. The game is unchanged.";
+                return false;
+            }
+            _patches.Add(patch);
+        }
+        _status = "On: gear more than 5 levels above you has a red name.";
+        return true;
+    }
+
+    private static byte[] Build(nint cave, nint[] at, byte[][] old)
+    {
+        var code = new byte[Data.TableSize + Data.Code.Length / 2];
+        for (var c = 0; c < Data.Levels.Length; c++)
+            for (var i = 0; i < Data.Levels[c].Length / 2; i++)
+                code[c * 128 + i] = byte.Parse(Data.Levels[c].AsSpan(i * 2, 2));
+        Convert.FromHexString(Data.Code).CopyTo(code, Data.TableSize);
+        for (var i = 0; i < Sites.Length; i++)
+        {
+            // Back to the next instruction, or on to the function the replaced call went to.
+            var exit = at[i] + Sites[i].Length;
+            if (Sites[i].Call) exit += BitConverter.ToInt32(old[i], 1);
+            PutRel32(code, Sites[i].ExitField, cave + Sites[i].ExitField, exit);
+        }
+        return code;
+    }
+
+    private static void PutRel32(byte[] code, int index, nint fieldAddress, nint target)
+        => BitConverter.TryWriteBytes(code.AsSpan(index, 4), checked((int)(target - (fieldAddress + 4))));
+
+    public void Draw() { }
+
+    public void DrawSettings()
+    {
+        Ui.TextWrapped(_status);
+        Ui.TextWrapped("Works in your item list, shops, storage and the item details. Turn the plugin off to get the normal colours back.");
+    }
+}
