@@ -10,14 +10,14 @@ public sealed class Config
 
 // Turns the name of a piece of gear red when its level is more than 5 above the player's.
 //
-// The game keeps a text colour (R, G, B) next to every item name it is about to draw. At five places, right after that
+// The game keeps a text colour (R, G, B) next to every item name it is about to draw. At eight places, around where that
 // colour is set, one instruction is replaced by a jump to a small block of code that lowers green and blue when
 //     item level - player level >= 6
 // and then does what the replaced instruction did. Nothing else is read or changed: no item, no stat, nothing sent.
 // Player level: 16-bit at state+0x1CC, valid when byte state+0x190 is 1 (the game's own gear stat code reads the same).
 public sealed class Plugin : IChaosPlugin
 {
-    private sealed record Site(string Name, string Id, string Signature, int Offset, int Length, int Entry, int ExitField, bool Call = false);
+    private sealed record Site(string Name, string Id, string Signature, int Offset, int Length, int Entry, int ExitField, bool Call = false, int Skip = 0);
 
     private static readonly Site[] Sites =
     {
@@ -26,6 +26,9 @@ public sealed class Plugin : IChaosPlugin
         new("offered items", "gearlevel.offer", "4C 89 7D E8 F3 45 0F 59 E8 41 0F 28 C5 F3 41 0F 58 C1 F3 0F 11 85 C0 00 00 00 48 8B 85 58 02 00 00 0F B6 80 B0 1A 00 00 88 85 CF 00 00 00", 40, 6, 1504, 1569),
         new("item details", "gearlevel.detail", "0F 57 DB F3 0F 2A DE 0F 10 45 58 0F 11 44 24 28 C7 44 24 38 80 80 80 00 C7 44 24 20 00 00 B4 42 48 8B 8D 48 04 00 00 4C 89 EA 45 89 E0 E8 ?? ?? ?? ??", 45, 5, 1584, 1624, Call: true),
         new("equipped item in details", "gearlevel.worn", "0F 57 DB F3 0F 2A DE 0F 10 85 28 01 00 00 0F 11 44 24 28 C7 44 24 38 80 80 80 00 C7 44 24 20 00 00 1C 43 48 8B 8D 48 04 00 00 4C 89 EA 45 89 E0 E8 ?? ?? ?? ??", 35, 7, 1632, 1678),
+        new("available gear", "gearlevel.avail", "48 8B 75 78 48 89 44 24 30 48 89 74 24 28 F3 44 0F 11 64 24 20 C7 44 24 38 80 80 80 00 48 8B 8D D0 05 00 00 48 8B 95 C8 05 00 00 44 8B 85 E4 05 00 00 0F 28 DE", 9, 5, 1696, 1759, Skip: 15),
+        new("equipped gear", "gearlevel.slot", "F3 41 0F 6F 45 08 F3 0F 16 CE F3 0F 7F 44 24 28 F3 0F 11 4C 24 20 C7 44 24 38 80 80 80 00 48 8B 8D D0 05 00 00 48 8B 95 C8 05 00 00 44 8B 85 E4 05 00 00", 10, 6, 1776, 1841, Skip: 14),
+        new("status page", "gearlevel.status", "41 0F 10 44 3D 08 0F 11 44 24 28 F3 44 0F 11 54 24 20 C7 44 24 38 80 80 80 00 48 8B 8D D0 05 00 00 48 8B 95 C8 05 00 00 44 8B 85 E4 05 00 00 0F 28 DE", 6, 5, 1856, 1935, Skip: 15),
     };
 
     // The game's own read of the player level. If this is gone, the layout has changed and nothing is patched.
@@ -143,8 +146,8 @@ public sealed class Plugin : IChaosPlugin
         Convert.FromHexString(Data.Code).CopyTo(code, Data.TableSize);
         for (var i = 0; i < Sites.Length; i++)
         {
-            // Back to the next instruction, or on to the function the replaced call went to.
-            var exit = at[i] + Sites[i].Length;
+            // Back to the next instruction that the cave has not run itself, or on to the function the replaced call went to.
+            var exit = at[i] + Sites[i].Length + Sites[i].Skip;
             if (Sites[i].Call) exit += BitConverter.ToInt32(old[i], 1);
             PutRel32(code, Sites[i].ExitField, cave + Sites[i].ExitField, exit);
         }
@@ -161,6 +164,6 @@ public sealed class Plugin : IChaosPlugin
         Ui.TextWrapped(_status);
         var on = _config.On;
         if (Ui.Checkbox("Red names", ref on)) Switch();
-        Ui.TextWrapped("Works in your item list, shops, storage and the item details. Turn the plugin off to get the normal colours back.");
+        Ui.TextWrapped("Works in your item list, equipment page, shops, storage and the item details. Turn the plugin off to get the normal colours back.");
     }
 }

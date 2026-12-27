@@ -1,7 +1,8 @@
 ; Source of Data.Code (NASM: nasm -f bin cave.asm -o cave.bin; the bytes after the first 1280 are Data.Code).
 ; The block starts with the level table, 10 categories x 128 item numbers, one byte each. Plugin.cs fills it from Data.Levels.
 ; Each part below is entered from one replaced instruction, saves the registers it uses, tints if needed, runs the
-; replaced instruction and goes back. "exit" jumps are 0 here; Plugin.cs writes the real distances.
+; replaced instruction and goes back. The last three also run the instructions up to the one that sets the colour, since
+; that one can't be replaced itself (it crosses an 8-byte block), and go back after it. "exit" jumps are 0 here; Plugin.cs writes the real distances.
 ;
 ; Item record: byte +0x99 = category (0-9 = equipment), word +0x86 = item number.
 ; Game state:  byte +0x190 bit 0 = level is valid, word +0x1CC = player level.
@@ -128,4 +129,61 @@ worn:   push rax
         mov dword [rsp + 0x50], 0x202080
 .skip:  restore
         mov rcx, [rbp + 0x448]          ; replaced instruction
+        exit
+
+; The Equipment page's lists. Their colour is set after the replaced instruction, so it is set here.
+%macro colour 0                         ; from the carry that check left; pops and mov keep it
+        mov dword [rsp + 0x38], 0x808080
+        jnc %%normal
+        mov dword [rsp + 0x38], 0x202080
+%%normal:
+%endmacro
+
+; "Available ..." list for one slot
+        align 16, int3
+avail:  push rax
+        push rcx
+        push rdx
+        movzx ecx, byte [rdi + 0x99]
+        movzx edx, word [rdi + 0x86]
+        mov rax, [rbp + 0x5D8]
+        call check
+        restore
+        mov [rsp + 0x28], rsi           ; replaced instruction
+        movss [rsp + 0x20], xmm12       ; skipped instruction
+        colour
+        exit
+
+; "Equipped ..." above that list
+        align 16, int3
+slot:   push rax
+        push rcx
+        push rdx
+        movzx ecx, byte [r13 + 0x99]
+        movzx edx, word [r13 + 0x86]
+        mov rax, [rbp + 0x5D8]
+        call check
+        restore
+        movdqu [rsp + 0x28], xmm0       ; replaced instruction
+        movss [rsp + 0x20], xmm1        ; skipped instruction
+        colour
+        exit
+
+; "Equipment:" on the Status page. The same page shows other players (byte +0x535A = 1); their gear stays white.
+        align 16, int3
+status: push rax
+        push rcx
+        push rdx
+        movzx ecx, byte [r13 + rdi + 0x99]
+        movzx edx, word [r13 + rdi + 0x86]
+        mov rax, [rbp + 0x5D8]
+        cmp byte [rax + 0x535A], 1
+        je .other
+        call check
+        jmp .done
+.other: clc
+.done:  restore
+        movups [rsp + 0x28], xmm0       ; replaced instruction
+        movss [rsp + 0x20], xmm10       ; skipped instruction
+        colour
         exit

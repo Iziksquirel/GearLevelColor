@@ -2,10 +2,10 @@
   "InternalName": "GearLevelColor",
   "Name": "Gear Level Color",
   "Author": "Izik",
-  "Version": "1.1.0",
-  "Description": "Gear more than 5 levels above your own level has a red name in your items, shops, storage and the item details. Only on your own screen.",
+  "Version": "1.1.1",
+  "Description": "Gear more than 5 levels above your own level has a red name in your items, equipment page, shops, storage and the item details. Only on your own screen.",
   "Assembly": "GearLevelColor.dll",
   "Tags": ["items", "ui"],
   "ApiLevel": 18,
-  "Changelog": "1.1.0: an On/Off switch; options can also be changed in the game with the AddOns Menu addon.\n1.0.0: first version."
+  "Changelog": "1.1.1: red names also on the equipment page: the list of gear to change to, the piece you wear and your Status page.\n1.1.0: an On/Off switch; options can also be changed in the game with the AddOns Menu addon.\n1.0.0: first version."
 }
