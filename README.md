@@ -4,6 +4,8 @@ A [ChaosGate](https://github.com/dotChaosGate/ChaosGate) plugin for .hack//Epita
 
 It only changes a text colour on your own screen. The item's level is already in the game's own item description.
 
+The red names can be turned on or off in the plugin's settings, or in the game under **AddOns** with [AddOns Menu](https://github.com/Iziksquirel/AddOnsMenu).
+
 ## How it works
 
 The game sets a text colour (R, G, B) for every item name it draws. At five places right after that, one instruction is replaced with `GameMemory.PatchCode` by a jump or call to a block written with `GameMemory.WriteCodeCave`. The block lowers green and blue when `item level - player level >= 6`, runs the replaced instruction and goes back.
