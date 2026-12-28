@@ -10,7 +10,7 @@ public sealed class Config
 
 // Turns the name of a piece of gear red when its level is more than 5 above the player's.
 //
-// The game keeps a text colour (R, G, B) next to every item name it is about to draw. At eight places, around where that
+// The game keeps a text colour (R, G, B) next to every item name it is about to draw. At nine places, around where that
 // colour is set, one instruction is replaced by a jump to a small block of code that lowers green and blue when
 //     item level - player level >= 6
 // and then does what the replaced instruction did. Nothing else is read or changed: no item, no stat, nothing sent.
@@ -29,6 +29,7 @@ public sealed class Plugin : IChaosPlugin
         new("available gear", "gearlevel.avail", "48 8B 75 78 48 89 44 24 30 48 89 74 24 28 F3 44 0F 11 64 24 20 C7 44 24 38 80 80 80 00 48 8B 8D D0 05 00 00 48 8B 95 C8 05 00 00 44 8B 85 E4 05 00 00 0F 28 DE", 9, 5, 1696, 1759, Skip: 15),
         new("equipped gear", "gearlevel.slot", "F3 41 0F 6F 45 08 F3 0F 16 CE F3 0F 7F 44 24 28 F3 0F 11 4C 24 20 C7 44 24 38 80 80 80 00 48 8B 8D D0 05 00 00 48 8B 95 C8 05 00 00 44 8B 85 E4 05 00 00", 10, 6, 1776, 1841, Skip: 14),
         new("status page", "gearlevel.status", "41 0F 10 44 3D 08 0F 11 44 24 28 F3 44 0F 11 54 24 20 C7 44 24 38 80 80 80 00 48 8B 8D D0 05 00 00 48 8B 95 C8 05 00 00 44 8B 85 E4 05 00 00 0F 28 DE", 6, 5, 1856, 1935, Skip: 15),
+        new("trade window", "gearlevel.trade", "F3 41 0F 59 C6 F3 41 0F 58 C2 F3 0F 11 85 18 02 00 00 8B 85 58 02 00 00 88 85 27 02 00 00 B9 00 00 00 3F 31 D2 45 31 C0 E8 ?? ?? ?? ?? 89 C6 89 C1 BA 00 00 00 44 45 31 C0", 30, 5, 1952, 2217),
     };
 
     // The game's own read of the player level. If this is gone, the layout has changed and nothing is patched.
@@ -164,6 +165,6 @@ public sealed class Plugin : IChaosPlugin
         Ui.TextWrapped(_status);
         var on = _config.On;
         if (Ui.Checkbox("Red names", ref on)) Switch();
-        Ui.TextWrapped("Works in your item list, equipment page, shops, storage and the item details. Turn the plugin off to get the normal colours back.");
+        Ui.TextWrapped("Works in your item list, equipment page, shops, storage, trades and the item details. Turn the plugin off to get the normal colours back.");
     }
 }
