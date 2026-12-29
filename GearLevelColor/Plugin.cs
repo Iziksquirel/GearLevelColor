@@ -35,6 +35,10 @@ public sealed class Plugin : IChaosPlugin
     // The game's own read of the player level. If this is gone, the layout has changed and nothing is patched.
     private const string LevelRead = "0F BF 81 CC 01 00 00 F6 81 90 01 00 00 01 41 BC 01 00 00 00 44 0F 45 E0 0F 57 F6 BF";
 
+    // Custom HUD draws the item menus itself and reads this: gear more than this many levels above the player gets a red name there. Null = off.
+    private const string HudKey = "ChaosGate.RedGearAbove";
+    private const int Above = 5;
+
     private PluginContext _ctx = null!;
     private readonly List<CodePatch> _patches = new();
     private bool _done;
@@ -52,14 +56,19 @@ public sealed class Plugin : IChaosPlugin
         _config = _ctx.LoadConfig<Config>() ?? new Config();
         _entry = new AddOnsEntry("GearLevelColor", "Gear Level Color", () => [$"Red names\t{AddOnsEntry.OnOff(_config.On)}\tFor gear more than 5 levels above you."], (_, _) => Switch());
         _ctx.Update += OnUpdate;
+        Share();
     }
 
     public void Dispose()
     {
         _entry?.Dispose();
         _ctx.Update -= OnUpdate;
+        AppDomain.CurrentDomain.SetData(HudKey, null);
         Release();
     }
+
+    // Does not wait for the patches: Custom HUD finds the levels itself, also in a game version that this plugin does not know.
+    private void Share() => AppDomain.CurrentDomain.SetData(HudKey, _config.On ? Above : null);
 
     private void Release()
     {
@@ -71,6 +80,7 @@ public sealed class Plugin : IChaosPlugin
     {
         _config.On = !_config.On;
         _ctx.SaveConfig(_config);
+        Share();
         _done = false;
         _tries = 0;
         _next = 0;
@@ -94,7 +104,7 @@ public sealed class Plugin : IChaosPlugin
         var mem = _ctx.Memory;
         if (mem.Resolve("gearlevel.level", LevelRead) == 0)
         {
-            _status = "This game version is different, so the addon did nothing. It needs an update.";
+            _status = "This game version is different, so the game's own menus stay as they are. The addon needs an update.";
             return false;
         }
 
@@ -108,7 +118,7 @@ public sealed class Plugin : IChaosPlugin
             old[i] = new byte[s.Length];
             if (match == 0 || mem.ReadBytes(match + s.Offset, old[i]) != s.Length || (s.Call && old[i][0] != 0xE8))
             {
-                _status = $"This game version is different ({s.Name} not found), so the addon did nothing. It needs an update.";
+                _status = $"This game version is different ({s.Name} not found), so the game's own menus stay as they are. The addon needs an update.";
                 return false;
             }
             at[i] = match + s.Offset;
