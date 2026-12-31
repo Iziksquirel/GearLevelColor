@@ -26,10 +26,10 @@ public sealed class Plugin : IChaosPlugin
         new("offered items", "gearlevel.offer", "4C 89 7D E8 F3 45 0F 59 E8 41 0F 28 C5 F3 41 0F 58 C1 F3 0F 11 85 C0 00 00 00 48 8B 85 58 02 00 00 0F B6 80 B0 1A 00 00 88 85 CF 00 00 00", 40, 6, 1504, 1569),
         new("item details", "gearlevel.detail", "0F 57 DB F3 0F 2A DE 0F 10 45 58 0F 11 44 24 28 C7 44 24 38 80 80 80 00 C7 44 24 20 00 00 B4 42 48 8B 8D 48 04 00 00 4C 89 EA 45 89 E0 E8 ?? ?? ?? ??", 45, 5, 1584, 1624, Call: true),
         new("equipped item in details", "gearlevel.worn", "0F 57 DB F3 0F 2A DE 0F 10 85 28 01 00 00 0F 11 44 24 28 C7 44 24 38 80 80 80 00 C7 44 24 20 00 00 1C 43 48 8B 8D 48 04 00 00 4C 89 EA 45 89 E0 E8 ?? ?? ?? ??", 35, 7, 1632, 1678),
-        new("available gear", "gearlevel.avail", "48 8B 75 78 48 89 44 24 30 48 89 74 24 28 F3 44 0F 11 64 24 20 C7 44 24 38 80 80 80 00 48 8B 8D D0 05 00 00 48 8B 95 C8 05 00 00 44 8B 85 E4 05 00 00 0F 28 DE", 9, 5, 1696, 1759, Skip: 15),
-        new("equipped gear", "gearlevel.slot", "F3 41 0F 6F 45 08 F3 0F 16 CE F3 0F 7F 44 24 28 F3 0F 11 4C 24 20 C7 44 24 38 80 80 80 00 48 8B 8D D0 05 00 00 48 8B 95 C8 05 00 00 44 8B 85 E4 05 00 00", 10, 6, 1776, 1841, Skip: 14),
-        new("status page", "gearlevel.status", "41 0F 10 44 3D 08 0F 11 44 24 28 F3 44 0F 11 54 24 20 C7 44 24 38 80 80 80 00 48 8B 8D D0 05 00 00 48 8B 95 C8 05 00 00 44 8B 85 E4 05 00 00 0F 28 DE", 6, 5, 1856, 1935, Skip: 15),
-        new("trade window", "gearlevel.trade", "F3 41 0F 59 C6 F3 41 0F 58 C2 F3 0F 11 85 18 02 00 00 8B 85 58 02 00 00 88 85 27 02 00 00 B9 00 00 00 3F 31 D2 45 31 C0 E8 ?? ?? ?? ?? 89 C6 89 C1 BA 00 00 00 44 45 31 C0", 30, 5, 1952, 2217),
+        new("available gear", "gearlevel.avail", "4C 8B 7D 78 48 89 44 24 30 4C 89 7C 24 28 F3 44 0F 11 64 24 20 C7 44 24 38 80 80 80 00 48 8B 8D D8 05 00 00 48 8B 95 E0 05 00 00 44 8B 85 F4 05 00 00 0F 28 DE", 9, 5, 1696, 1761, Skip: 15),
+        new("equipped gear", "gearlevel.slot", "F3 41 0F 6F 44 24 08 F3 0F 16 CE F3 0F 7F 44 24 28 F3 0F 11 4C 24 20 C7 44 24 38 80 80 80 00 48 8B 8D D8 05 00 00 48 8B 95 E0 05 00 00 44 8B 85 F4 05 00 00", 0, 5, 1776, 1854, Skip: 26),
+        new("status page", "gearlevel.status", "41 0F 10 44 3D 08 0F 11 44 24 28 F3 44 0F 11 54 24 20 C7 44 24 38 80 80 80 00 48 8B 8D D8 05 00 00 48 8B 95 E0 05 00 00 44 8B 85 F4 05 00 00 0F 28 DE", 0, 5, 1872, 1957, Skip: 21),
+        new("trade window", "gearlevel.trade", "F3 41 0F 59 C6 F3 41 0F 58 C2 F3 0F 11 85 18 02 00 00 8B 85 58 02 00 00 88 85 27 02 00 00 B9 00 00 00 3F 31 D2 45 31 C0 E8 ?? ?? ?? ?? 89 C6 89 C1 BA 00 00 00 44 45 31 C0", 30, 5, 1968, 2233),
     };
 
     // The game's own read of the player level. If this is gone, the layout has changed and nothing is patched.

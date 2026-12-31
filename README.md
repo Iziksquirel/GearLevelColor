@@ -17,7 +17,7 @@ The game sets a text colour (R, G, B) for every item name it draws. At nine plac
 - The player's level is only read. Nothing about an item, a stat or the player is changed, nothing is sent, and nothing is automated.
 - **Custom HUD:** while the red names are on, the plugin shares the number 5 as `ChaosGate.RedGearAbove` with `AppDomain.CurrentDomain.SetData`. Custom HUD reads it and colours the names itself.
 - Turning the plugin off restores the nine instructions. No game files are changed.
-- Made for client 0.1.825a. All places are found by signature before anything is changed. If one is missing after a game update, the plugin leaves the game as it is and says so in its settings.
+- Made for client 0.1.825a as updated on December 31, 2026. All places are found by signature before anything is changed. If one is missing after a game update, the plugin leaves the game as it is and says so in its settings.
 
 Equipment added by a later game update is not coloured until the level table is updated.
 

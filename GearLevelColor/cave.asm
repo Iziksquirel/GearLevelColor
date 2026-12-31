@@ -144,12 +144,12 @@ worn:   push rax
 avail:  push rax
         push rcx
         push rdx
-        movzx ecx, byte [rdi + 0x99]
-        movzx edx, word [rdi + 0x86]
-        mov rax, [rbp + 0x5D8]
+        movzx ecx, byte [r13 + 0x99]
+        movzx edx, word [r13 + 0x86]
+        mov rax, [rbp + 0x5E8]
         call check
         restore
-        mov [rsp + 0x28], rsi           ; replaced instruction
+        mov [rsp + 0x28], r15           ; replaced instruction
         movss [rsp + 0x20], xmm12       ; skipped instruction
         colour
         exit
@@ -159,13 +159,15 @@ avail:  push rax
 slot:   push rax
         push rcx
         push rdx
-        movzx ecx, byte [r13 + 0x99]
-        movzx edx, word [r13 + 0x86]
-        mov rax, [rbp + 0x5D8]
+        movzx ecx, byte [r12 + 0x99]
+        movzx edx, word [r12 + 0x86]
+        mov rax, [rbp + 0x5E8]
         call check
         restore
-        movdqu [rsp + 0x28], xmm0       ; replaced instruction
-        movss [rsp + 0x20], xmm1        ; skipped instruction
+        movdqu xmm0, [r12 + 8]          ; replaced instruction
+        movshdup xmm1, xmm6             ; skipped instructions
+        movdqu [rsp + 0x28], xmm0
+        movss [rsp + 0x20], xmm1
         colour
         exit
 
@@ -176,15 +178,16 @@ status: push rax
         push rdx
         movzx ecx, byte [r13 + rdi + 0x99]
         movzx edx, word [r13 + rdi + 0x86]
-        mov rax, [rbp + 0x5D8]
+        mov rax, [rbp + 0x5E8]
         cmp byte [rax + 0x535A], 1
         je .other
         call check
         jmp .done
 .other: clc
 .done:  restore
-        movups [rsp + 0x28], xmm0       ; replaced instruction
-        movss [rsp + 0x20], xmm10       ; skipped instruction
+        movups xmm0, [r13 + rdi + 8]    ; replaced instruction
+        movups [rsp + 0x28], xmm0       ; skipped instructions
+        movss [rsp + 0x20], xmm10
         colour
         exit
 
